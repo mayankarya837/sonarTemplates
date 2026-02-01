@@ -1,0 +1,44 @@
+# Shared SonarQube scanning template
+# Place this file in a central repo (e.g. SonarTemplates)
+# Reference it in pipelines using:
+#   - template: sonar-template.yml@sonarTemplates
+#     parameters:
+#       projectKey: $(SonarProjectKey)
+#       projectName: $(SonarProjectName)
+#       sonarService: $(SonarService)
+#       sourcesPath: '$(Build.SourcesDirectory)'
+
+parameters:
+  - name: projectKey
+    type: string
+  - name: projectName
+    type: string
+  - name: sonarService
+    type: string
+  - name: sourcesPath
+    type: string
+    default: '$(Build.SourcesDirectory)'
+
+steps:
+  # Prepare SonarQube analysis
+  - task: SonarQubePrepare@8
+    displayName: 'Prepare SonarQube Analysis'
+    inputs:
+      SonarQube: ${{ parameters.sonarService }}
+      scannerMode: 'CLI'
+      configMode: 'manual'
+      cliProjectKey: ${{ parameters.projectKey }}
+      cliProjectName: ${{ parameters.projectName }}
+      cliSources: ${{ parameters.sourcesPath }}
+      extraProperties: |
+        sonar.projectVersion=$(Build.BuildNumber)
+
+  # Run the analysis
+  - task: SonarQubeAnalyze@8
+    displayName: 'Run SonarQube Analysis'
+
+  # Publish results back to SonarQube server
+  - task: SonarQubePublish@8
+    displayName: 'Publish SonarQube Results'
+    inputs:
+      pollingTimeoutSec: '300'
